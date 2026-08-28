@@ -1,0 +1,504 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPG Kanban</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --panel-bg: #1c1c21;
+            --card-bg: #292930;
+            --text-color: #e1e1e6;
+            --text-muted: #8d8d99;
+            --accent-gancho: #00b37e;
+            --accent-npc: #fba94c;
+            --accent-tarefa: #8257e5;
+            --border-radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #292930;
+            padding-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .btn {
+            background-color: var(--accent-tarefa);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid #292930;
+            color: var(--text-color);
+        }
+
+        .btn-outline:hover {
+            background-color: #292930;
+        }
+
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .kanban-column {
+            background-color: var(--panel-bg);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        .card-list {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 100px;
+        }
+
+        .kanban-card {
+            background-color: var(--card-bg);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            cursor: grab;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid var(--text-muted);
+        }
+
+        .kanban-card:active {
+            cursor: grabbing;
+        }
+
+        .kanban-card.gancho { border-left-color: var(--accent-gancho); }
+        .kanban-card.npc { border-left-color: var(--accent-npc); }
+        .kanban-card.tarefa { border-left-color: var(--accent-tarefa); }
+
+        .card-tag {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        .kanban-card.gancho .card-tag { color: var(--accent-gancho); }
+        .kanban-card.npc .card-tag { color: var(--accent-npc); }
+        .kanban-card.tarefa .card-tag { color: var(--accent-tarefa); }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .card-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .card-delete {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .card-delete:hover {
+            color: #ff5252;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--panel-bg);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-content h2 {
+            font-size: 1.2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            background: var(--bg-color);
+            border: 1px solid #292930;
+            border-radius: var(--border-radius);
+            padding: 10px;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .kanban-column.drag-over {
+            background-color: #25252b;
+            border: 2px dashed var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎲 RPG Kanban</h1>
+        <div class="header-actions">
+            <button class="btn btn-outline" onclick="importJson()">📥 Importar JSON</button>
+            <button class="btn btn-outline" onclick="exportJson()">📤 Exportar JSON</button>
+            <button class="btn" onclick="openModal()">+ Novo Elemento</button>
+        </div>
+    </header>
+
+    <!-- Input file oculto para lidar com a importação -->
+    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+
+    <div class="kanban-board">
+        <div class="kanban-column" data-status="todo" ondragover="allowDrop(event)" ondragleave="removeDropStyle(event)" ondrop="drop(event)">
+            <div class="column-header">
+                <span>A Fazer / Ganchos</span>
+                <span id="count-todo">0</span>
+            </div>
+            <div class="card-list" id="list-todo"></div>
+        </div>
+
+        <div class="kanban-column" data-status="doing" ondragover="allowDrop(event)" ondragleave="removeDropStyle(event)" ondrop="drop(event)">
+            <div class="column-header">
+                <span>Em Andamento</span>
+                <span id="count-doing">0</span>
+            </div>
+            <div class="card-list" id="list-doing"></div>
+        </div>
+
+        <div class="kanban-column" data-status="done" ondragover="allowDrop(event)" ondragleave="removeDropStyle(event)" ondrop="drop(event)">
+            <div class="column-header">
+                <span>Concluído / Resolvido</span>
+                <span id="count-done">0</span>
+            </div>
+            <div class="card-list" id="list-done"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Criação -->
+    <div class="modal" id="cardModal">
+        <div class="modal-content">
+            <h2>Adicionar Novo Elemento</h2>
+            <div class="form-group">
+                <label>Tipo</label>
+                <select id="cardType">
+                    <option value="gancho">Gancho de História</option>
+                    <option value="npc">Ficha Rápida NPC</option>
+                    <option value="tarefa">Tarefa de Manual/Mundo</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Título</label>
+                <input type="text" id="cardTitle" placeholder="Ex: O Segredo da Taverna">
+            </div>
+            <div class="form-group">
+                <label>Descrição / Detalhes</label>
+                <textarea id="cardDesc" placeholder="Detalhes, motivações ou lembretes..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn" onclick="saveCard()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cards = JSON.parse(localStorage.getItem('rpg_kanban_cards')) || [
+            { 
+                id: '1', 
+                title: 'O Desaparecimento das Estrelas', 
+                desc: 'A constelação do Dragão sumiu do céu noturno. Sacerdotes estão em pânico.', 
+                type: 'gancho', 
+                status: 'todo' 
+            },
+            { 
+                id: '2', 
+                title: 'Mestre Glyn (O Alquimista)', 
+                desc: 'Humano cínico, vende poções adulteradas. Segredo: Esconde um homúnculo no porão.', 
+                type: 'npc', 
+                status: 'todo' 
+            },
+            { 
+                id: '3', 
+                title: 'Redigir Sistema de Magia', 
+                desc: 'Estruturar os custos de mana e corrupção arcana para o capítulo 3 do manual.', 
+                type: 'tarefa', 
+                status: 'todo' 
+            },
+            { 
+                id: '4', 
+                title: 'Barão Varis', 
+                desc: 'NPC Ambicioso que controla as docas. Segredo: Tem pacto com entidades do abismo.', 
+                type: 'npc', 
+                status: 'doing' 
+            },
+            { 
+                id: '5', 
+                title: 'A Mina Assombrada de Caldora', 
+                desc: 'Mineradores ouviram cânticos ecoando das profundezas. Os portões estão selados.', 
+                type: 'gancho', 
+                status: 'doing' 
+            },
+            { 
+                id: '6', 
+                title: 'Mapear Região Pantanosa', 
+                desc: 'Definir encontros aleatórios, perigos ambientais e a tabela de clima para o pântano.', 
+                type: 'tarefa', 
+                status: 'done' 
+            }
+        ];
+
+        function renderBoard() {
+            const statuses = ['todo', 'doing', 'done'];
+            
+            statuses.forEach(status => {
+                const listEl = document.getElementById(`list-${status}`);
+                const countEl = document.getElementById(`count-${status}`);
+                const statusCards = cards.filter(c => c.status === status);
+                
+                countEl.textContent = statusCards.length;
+                listEl.innerHTML = '';
+
+                statusCards.forEach(card => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = `kanban-card ${card.type}`;
+                    cardEl.draggable = true;
+                    cardEl.id = card.id;
+                    cardEl.ondragstart = (e) => e.dataTransfer.setData('text/plain', card.id);
+
+                    cardEl.innerHTML = `
+                        <button class="card-delete" onclick="deleteCard('${card.id}')">&times;</button>
+                        <div class="card-tag">${formatType(card.type)}</div>
+                        <div class="card-title">${escapeHtml(card.title)}</div>
+                        <div class="card-desc">${escapeHtml(card.desc)}</div>
+                    `;
+                    listEl.appendChild(cardEl);
+                });
+            });
+
+            localStorage.setItem('rpg_kanban_cards', JSON.stringify(cards));
+        }
+
+        function formatType(type) {
+            switch(type) {
+                case 'gancho': return 'Gancho';
+                case 'npc': return 'NPC';
+                case 'tarefa': return 'Tarefa';
+                default: return type;
+            }
+        }
+
+        function openModal() {
+            document.getElementById('cardModal').style.display = 'flex';
+            document.getElementById('cardTitle').value = '';
+            document.getElementById('cardDesc').value = '';
+        }
+
+        function closeModal() {
+            document.getElementById('cardModal').style.display = 'none';
+        }
+
+        function saveCard() {
+            const title = document.getElementById('cardTitle').value.trim();
+            const desc = document.getElementById('cardDesc').value.trim();
+            const type = document.getElementById('cardType').value;
+
+            if (!title) return alert('Insira um título para o elemento.');
+
+            const newCard = {
+                id: Date.now().toString(),
+                title,
+                desc,
+                type,
+                status: 'todo'
+            };
+
+            cards.push(newCard);
+            closeModal();
+            renderBoard();
+        }
+
+        function deleteCard(id) {
+            cards = cards.filter(c => c.id !== id);
+            renderBoard();
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function removeDropStyle(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const column = e.currentTarget;
+            column.classList.remove('drag-over');
+            
+            const cardId = e.dataTransfer.getData('text/plain');
+            const newStatus = column.getAttribute('data-status');
+
+            const card = cards.find(c => c.id === cardId);
+            if (card) {
+                card.status = newStatus;
+                renderBoard();
+            }
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // --- Funções de Importar e Exportar JSON ---
+
+        function exportJson() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(cards, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "rpg_kanban_backup.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importJson() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedCards = JSON.parse(e.target.result);
+                    if (Array.isArray(importedCards)) {
+                        cards = importedCards;
+                        renderBoard();
+                        alert('Quadro importado com sucesso!');
+                    } else {
+                        alert('O arquivo JSON não tem um formato válido de cartões.');
+                    }
+                } catch (error) {
+                    alert('Erro ao ler o arquivo JSON: ' + error.message);
+                }
+                // Reseta o input para permitir reimportar o mesmo arquivo se necessário
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // Inicializa o painel
+        renderBoard();
+    </script>
+</body>
+</html>
