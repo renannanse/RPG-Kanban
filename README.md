@@ -1,5 +1,6 @@
 # RPG-Kanban
 
+https://renannanse.github.io/RPG-Kanban/
 
 RPG Kanban é uma ferramenta web em HTML, CSS e JavaScript para organização de campanhas de RPG. O sistema gerencia ganchos de história, NPCs e tarefas em um quadro Kanban interativo com suporte a arrastar e soltar (drag-and-drop) e salvamento automático local. O painel conta com um modal para inclusão de novos elementos, diferenciando-os por etiquetas coloridas dedicadas a ganchos de história, fichas de NPCs e tarefas de design. Todas as alterações são preservadas automaticamente utilizando o recurso de armazenamento local do navegador.
 
